@@ -1,0 +1,2617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Logic Workshop — Logic & Crafting Sandbox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #090d16;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Subtle industrial scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.65);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.9);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+  <!-- Top control bar -->
+  <header class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-b border-slate-800 shadow-lg z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 border border-cyan-400/40 flex items-center justify-center text-cyan-300 font-mono-tech font-bold text-sm shrink-0">
+        1/0
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">Logic Workshop</h1>
+          <span id="save-status-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            Cookie Saves Ready
+          </span>
+          <span class="hidden xl:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-cyan-500/10 text-cyan-300 border border-cyan-500/25" title="Standalone static single-file HTML app with zero backend and zero external runtime dependencies, ready for GitHub Pages.">
+            GitHub Pages Ready
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400 truncate hidden md:block">
+          Connect outputs to inputs, feed signal patterns into the Item Fabricator, and save via browser cookies
+        </p>
+      </div>
+    </div>
+
+    <!-- Simulation and workspace actions -->
+    <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+      <button id="btn-play-pause" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1.5 cursor-pointer">
+        <span id="play-pause-icon">⏸</span>
+        <span id="play-pause-text">Pause</span>
+      </button>
+
+      <button id="btn-step" type="button" title="Advance simulation by one tick" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+        Step
+      </button>
+
+      <div class="flex items-center gap-1 bg-slate-800/90 border border-slate-700 rounded-xl px-2 py-1">
+        <span class="text-[11px] text-slate-400 hidden sm:inline">Speed:</span>
+        <button type="button" data-speed="0.5" class="speed-btn px-1.5 py-0.5 rounded-lg text-[11px] font-mono-tech text-slate-300 hover:bg-slate-700 cursor-pointer">0.5x</button>
+        <button type="button" data-speed="1" class="speed-btn px-1.5 py-0.5 rounded-lg text-[11px] font-mono-tech bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 cursor-pointer">1x</button>
+        <button type="button" data-speed="2" class="speed-btn px-1.5 py-0.5 rounded-lg text-[11px] font-mono-tech text-slate-300 hover:bg-slate-700 cursor-pointer">2x</button>
+      </div>
+
+      <button id="btn-sound" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition flex items-center gap-1 cursor-pointer">
+        <span id="sound-icon">🔊</span>
+        <span class="hidden lg:inline" id="sound-text">Sound</span>
+      </button>
+
+      <button id="btn-saves" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 transition flex items-center gap-1.5 cursor-pointer">
+        <span>🍪</span>
+        <span>Cookie Saves</span>
+      </button>
+
+      <button id="btn-recipes" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/35 transition flex items-center gap-1 cursor-pointer">
+        <span>📜</span>
+        <span class="hidden sm:inline">Recipes</span>
+      </button>
+
+      <button id="btn-example" type="button" title="Load starter circuit example" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+        Example
+      </button>
+
+      <button id="btn-clear" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition cursor-pointer">
+        Clear
+      </button>
+    </div>
+  </header>
+
+  <!-- Main workspace -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden relative">
+    <!-- Left sidebar / Bottom palette on mobile -->
+    <aside class="w-full lg:w-80 xl:w-96 h-56 sm:h-64 lg:h-full bg-slate-900/95 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col shrink-0 z-10 order-2 lg:order-1">
+      <!-- Category tabs -->
+      <div class="grid grid-cols-3 gap-1 p-2 bg-slate-950/60 border-b border-slate-800">
+        <button id="tab-logic" type="button" class="cat-tab py-2 px-2 rounded-xl text-xs font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 transition cursor-pointer">
+          Logic
+        </button>
+        <button id="tab-machines" type="button" class="cat-tab py-2 px-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800/70 border border-transparent transition cursor-pointer">
+          Machines
+        </button>
+        <button id="tab-crafted" type="button" class="cat-tab py-2 px-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800/70 border border-transparent transition flex items-center justify-center gap-1 cursor-pointer">
+          <span>Items</span>
+          <span id="crafted-count-badge" class="px-1.5 py-0.2 rounded-full text-[10px] font-mono-tech bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0</span>
+        </button>
+      </div>
+
+      <!-- Palette items list -->
+      <div id="palette-content" class="flex-1 overflow-y-auto p-2.5 space-y-2">
+        <!-- Populated by script -->
+      </div>
+
+      <!-- Selected node inspector -->
+      <div id="inspector-panel" class="p-2.5 bg-slate-950/80 border-t border-slate-800 text-xs">
+        <div class="flex items-center justify-between text-slate-400">
+          <span>Tool:</span>
+          <span id="current-tool-label" class="font-mono-tech text-cyan-300">Select / Wire</span>
+        </div>
+        <div id="selected-node-details" class="mt-1.5 text-[11px] text-slate-400 leading-relaxed">
+          Click a Toggle Switch or Pulse Button to toggle HIGH/LOW. Drag from an <span class="text-emerald-400 font-semibold">output pin (right)</span> to an <span class="text-cyan-400 font-semibold">input pin (left)</span>. Right-click or click a wire to remove.
+        </div>
+      </div>
+    </aside>
+
+    <!-- Circuit canvas -->
+    <main class="flex-1 relative min-h-0 overflow-hidden bg-[#070b14] order-1 lg:order-2">
+      <canvas id="circuit-canvas"></canvas>
+
+      <!-- Floating status and toast banner -->
+      <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-2 max-w-[92%]">
+        <div class="px-2.5 py-1 rounded-xl bg-slate-900/85 backdrop-blur border border-slate-700/80 text-[11px] text-slate-300 shadow">
+          Nodes: <span id="stat-nodes" class="font-mono-tech text-cyan-300 font-semibold">0</span>
+          <span class="mx-1.5 text-slate-600">|</span>
+          Wires: <span id="stat-wires" class="font-mono-tech text-emerald-300 font-semibold">0</span>
+          <span class="mx-1.5 text-slate-600 hidden sm:inline">|</span>
+          <span class="hidden sm:inline">Cookies: <span id="stat-cookie-bytes" class="font-mono-tech text-amber-300 font-semibold">0 B</span></span>
+        </div>
+        <div id="toast-banner" class="hidden px-3 py-1 rounded-xl bg-emerald-500/20 backdrop-blur border border-emerald-400/50 text-xs font-medium text-emerald-200 shadow-lg">
+        </div>
+      </div>
+
+      <!-- Zoom and delete controls -->
+      <div class="absolute bottom-3 right-3 flex items-center gap-1.5 z-10">
+        <button id="btn-delete-selected" type="button" title="Delete selected node or wire" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 backdrop-blur transition cursor-pointer">
+          🗑 Delete
+        </button>
+        <button id="btn-zoom-out" type="button" title="Zoom out" class="w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 backdrop-blur font-mono-tech text-sm flex items-center justify-center cursor-pointer">
+          −
+        </button>
+        <button id="btn-zoom-reset" type="button" title="Reset view" class="px-2.5 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-300 border border-slate-700 backdrop-blur font-mono-tech text-xs flex items-center justify-center cursor-pointer">
+          100%
+        </button>
+        <button id="btn-zoom-in" type="button" title="Zoom in" class="w-9 h-9 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700 backdrop-blur font-mono-tech text-sm flex items-center justify-center cursor-pointer">
+          +
+        </button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Cookie Saves & GitHub Pages Modal -->
+  <div id="saves-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-950/80 border-b border-slate-800">
+        <div>
+          <h2 class="text-base font-bold text-white">Cookie Save Slots & Deployment</h2>
+          <p class="text-xs text-slate-400">All save slots and settings are stored strictly in browser cookies (document.cookie)</p>
+        </div>
+        <button id="close-saves-modal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+        <!-- GitHub Pages readiness banner -->
+        <div class="p-3 rounded-xl bg-cyan-950/35 border border-cyan-500/30 text-xs text-cyan-100 space-y-1">
+          <div class="font-semibold text-cyan-300 flex items-center justify-between flex-wrap gap-2">
+            <span>🚀 GitHub Pages Static Hosting Ready</span>
+            <span id="cookie-meter-text" class="font-mono-tech text-[11px] text-amber-300">Cookie usage: 0 / 4096 B</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">
+            Built as a self-contained static single-file HTML app with relative paths, zero backend server, and zero external runtime dependencies—ready to push as <span class="font-mono-tech text-cyan-200">index.html</span> to GitHub Pages. Note: browser cookies have a ~4 KB per-cookie limit; keep circuits compact or use the JSON backup helper below for large builds.
+          </p>
+        </div>
+
+        <!-- Cookie status / warning banner -->
+        <div id="cookie-warning-banner" class="hidden p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200">
+          <!-- Populated dynamically if cookies are disabled or near size limit -->
+        </div>
+
+        <!-- Create new save slot -->
+        <div class="flex flex-col sm:flex-row gap-2 p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+          <input id="new-slot-name" type="text" maxlength="36" placeholder="New cookie slot name (e.g., Pulse Fabricator)" class="flex-1 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+          <button id="btn-create-save-slot" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition cursor-pointer shrink-0">
+            + Create Cookie Slot
+          </button>
+        </div>
+
+        <!-- Save slots grid -->
+        <div id="save-slots-list" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Populated by script -->
+        </div>
+
+        <!-- JSON backup / download / import helper -->
+        <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span class="text-xs font-semibold text-slate-300">JSON Backup Helper</span>
+              <span class="text-[11px] text-slate-500 ml-1.5">(for large circuits or external backups)</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button id="btn-export-json" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 cursor-pointer">
+                Copy JSON
+              </button>
+              <button id="btn-download-json" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 cursor-pointer">
+                Download .json
+              </button>
+              <button id="btn-import-json-toggle" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 cursor-pointer">
+                Import JSON
+              </button>
+            </div>
+          </div>
+          <div id="import-json-box" class="hidden space-y-2 pt-1">
+            <textarea id="import-json-textarea" rows="3" placeholder="Paste exported JSON save data here..." class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-700 font-mono-tech text-[11px] text-slate-200 focus:outline-none focus:border-emerald-400"></textarea>
+            <button id="btn-apply-import-json" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 cursor-pointer">
+              Load from JSON
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recipe Book & Reference Modal -->
+  <div id="recipes-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4">
+    <div class="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 bg-slate-950/80 border-b border-slate-800">
+        <div>
+          <h2 class="text-base font-bold text-white">Recipe Book & Crafting Guide</h2>
+          <p class="text-xs text-slate-400">Feed matching HIGH/LOW signal patterns into an Item Fabricator to craft items</p>
+        </div>
+        <button id="close-recipes-modal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
+          ✕
+        </button>
+      </div>
+      <div id="recipes-modal-body" class="p-4 overflow-y-auto space-y-3 text-xs">
+        <!-- Populated by script -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom dialog modal (replaces alert/confirm) -->
+  <div id="dialog-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl p-4 space-y-4">
+      <div>
+        <h3 id="dialog-title" class="text-sm font-bold text-white">Notice</h3>
+        <p id="dialog-message" class="mt-1 text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+      <div id="dialog-actions" class="flex justify-end gap-2">
+        <button id="dialog-cancel" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 cursor-pointer">
+          Cancel
+        </button>
+        <button id="dialog-confirm" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 cursor-pointer">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Logic Workshop — Standalone single-file HTML logic & crafting sandbox.
+     * Persists save slots and settings strictly in browser cookies (document.cookie),
+     * designed for zero-backend static hosting such as GitHub Pages.
+     */
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. NODE & RECIPE DEFINITIONS
+      // ==========================================
+      const ELEMENT_DEFS = {
+        switch: {
+          type: 'switch',
+          category: 'logic',
+          name: 'Toggle Switch',
+          shortTag: 'SW',
+          color: '#38bdf8',
+          inputs: 0,
+          outputs: 1,
+          inputLabels: [],
+          outputLabels: ['Out (0/1)'],
+          desc: 'Manual signal source. Click to toggle between HIGH (1) and LOW (0).'
+        },
+        button: {
+          type: 'button',
+          category: 'logic',
+          name: 'Pulse Button',
+          shortTag: 'BTN',
+          color: '#f59e0b',
+          inputs: 0,
+          outputs: 1,
+          inputLabels: [],
+          outputLabels: ['Pulse'],
+          desc: 'Outputs HIGH (1) while pressed or held down.'
+        },
+        clock: {
+          type: 'clock',
+          category: 'logic',
+          name: 'Clock Generator',
+          shortTag: 'CLK',
+          color: '#a855f7',
+          inputs: 0,
+          outputs: 1,
+          inputLabels: [],
+          outputLabels: ['Clock'],
+          desc: 'Alternates between HIGH (1) and LOW (0). Adjust frequency in the inspector.'
+        },
+        and: {
+          type: 'and',
+          category: 'logic',
+          name: 'AND Gate',
+          shortTag: 'AND',
+          color: '#22d3ee',
+          inputs: 2,
+          outputs: 1,
+          inputLabels: ['A', 'B'],
+          outputLabels: ['A ∧ B'],
+          desc: 'Outputs HIGH (1) only when both inputs A and B are HIGH (1).'
+        },
+        or: {
+          type: 'or',
+          category: 'logic',
+          name: 'OR Gate',
+          shortTag: 'OR',
+          color: '#34d399',
+          inputs: 2,
+          outputs: 1,
+          inputLabels: ['A', 'B'],
+          outputLabels: ['A ∨ B'],
+          desc: 'Outputs HIGH (1) when at least one input A or B is HIGH (1).'
+        },
+        not: {
+          type: 'not',
+          category: 'logic',
+          name: 'NOT Gate',
+          shortTag: 'NOT',
+          color: '#fb7185',
+          inputs: 1,
+          outputs: 1,
+          inputLabels: ['In'],
+          outputLabels: ['¬In'],
+          desc: 'Inverts the signal: turns HIGH (1) into LOW (0) and LOW (0) into HIGH (1).'
+        },
+        xor: {
+          type: 'xor',
+          category: 'logic',
+          name: 'XOR Gate',
+          shortTag: 'XOR',
+          color: '#c084fc',
+          inputs: 2,
+          outputs: 1,
+          inputLabels: ['A', 'B'],
+          outputLabels: ['A ⊕ B'],
+          desc: 'Outputs HIGH (1) when inputs A and B have different states.'
+        },
+        nand: {
+          type: 'nand',
+          category: 'logic',
+          name: 'NAND Gate',
+          shortTag: 'NAND',
+          color: '#60a5fa',
+          inputs: 2,
+          outputs: 1,
+          inputLabels: ['A', 'B'],
+          outputLabels: ['¬(A∧B)'],
+          desc: 'Outputs LOW (0) only when both inputs are HIGH (1); otherwise outputs HIGH (1).'
+        },
+        nor: {
+          type: 'nor',
+          category: 'logic',
+          name: 'NOR Gate',
+          shortTag: 'NOR',
+          color: '#f472b6',
+          inputs: 2,
+          outputs: 1,
+          inputLabels: ['A', 'B'],
+          outputLabels: ['¬(A∨B)'],
+          desc: 'Outputs HIGH (1) only when both inputs are LOW (0).'
+        },
+        latch: {
+          type: 'latch',
+          category: 'logic',
+          name: 'SR Latch',
+          shortTag: 'MEM',
+          color: '#eab308',
+          inputs: 2,
+          outputs: 1,
+          inputLabels: ['S (Set)', 'R (Rst)'],
+          outputLabels: ['Q'],
+          desc: '1-bit memory latch. Input S sets output to 1 and holds it; R resets output to 0.'
+        },
+        delay: {
+          type: 'delay',
+          category: 'logic',
+          name: 'Delay Line',
+          shortTag: 'DLY',
+          color: '#2dd4bf',
+          inputs: 1,
+          outputs: 1,
+          inputLabels: ['In'],
+          outputLabels: ['Delayed'],
+          desc: 'Propagates the incoming logic signal after a short timing delay.'
+        },
+
+        // Output & crafting machines
+        extractor: {
+          type: 'extractor',
+          category: 'machines',
+          name: 'Power Harvester',
+          shortTag: 'HRV',
+          color: '#10b981',
+          inputs: 1,
+          outputs: 1,
+          inputLabels: ['Drive'],
+          outputLabels: ['Power Out'],
+          desc: 'Charges up when driven by HIGH (1) and outputs a conditioned power signal.'
+        },
+        lamp: {
+          type: 'lamp',
+          category: 'machines',
+          name: 'Beacon Light',
+          shortTag: 'BCN',
+          color: '#fde047',
+          inputs: 1,
+          outputs: 0,
+          inputLabels: ['Signal'],
+          outputLabels: [],
+          desc: 'Illuminates with a warm glow when its input receives HIGH (1).'
+        },
+        buzzer: {
+          type: 'buzzer',
+          category: 'machines',
+          name: 'Synth Buzzer',
+          shortTag: 'SND',
+          color: '#f97316',
+          inputs: 1,
+          outputs: 0,
+          inputLabels: ['Trigger'],
+          outputLabels: [],
+          desc: 'Plays a synthesized tone on a rising edge to HIGH (1) when sound is enabled.'
+        },
+        fabricator: {
+          type: 'fabricator',
+          category: 'machines',
+          name: 'Item Fabricator',
+          shortTag: 'FAB',
+          color: '#38bdf8',
+          inputs: 3,
+          outputs: 1,
+          inputLabels: ['Sig A', 'Sig B', 'Clk/Sync'],
+          outputLabels: ['Crafted'],
+          desc: 'Reads signal patterns on Sig A, Sig B, and Clk/Sync to fabricate new items into inventory.'
+        }
+      };
+
+      // Crafting recipes matching signal inputs [Sig A, Sig B, Clk/Sync] (null = any state)
+      const CRAFT_RECIPES = [
+        {
+          id: 'power_cell',
+          name: 'Power Cell',
+          icon: '🔋',
+          color: '#34d399',
+          pattern: [1, 0, null],
+          patternText: 'A = 1, B = 0, Sync = Any',
+          requiresItems: [],
+          craftTime: 1.3,
+          desc: 'Stabilized energy cell forged from an asymmetric logic signal.'
+        },
+        {
+          id: 'signal_relay',
+          name: 'Signal Relay',
+          icon: '📡',
+          color: '#38bdf8',
+          pattern: [0, 1, 1],
+          patternText: 'A = 0, B = 1, Sync = 1',
+          requiresItems: [],
+          craftTime: 1.5,
+          desc: 'Precision relay module synchronized with an active clock pulse.'
+        },
+        {
+          id: 'pulse_core',
+          name: 'Pulse Core',
+          icon: '💠',
+          color: '#facc15',
+          pattern: [1, 1, 0],
+          patternText: 'A = 1, B = 1, Sync = 0',
+          requiresItems: [],
+          craftTime: 1.6,
+          desc: 'High-density timing core assembled when dual inputs are HIGH and sync is LOW.'
+        },
+        {
+          id: 'logic_matrix',
+          name: 'Logic Matrix',
+          icon: '🧩',
+          color: '#22d3ee',
+          pattern: [1, 1, 1],
+          patternText: 'A = 1, B = 1, Sync = 1',
+          requiresItems: ['power_cell', 'signal_relay'],
+          craftTime: 2.0,
+          desc: 'Programmable routing array. Requires Power Cell and Signal Relay in inventory.'
+        },
+        {
+          id: 'quantum_resonator',
+          name: 'Quantum Resonator',
+          icon: '⚛️',
+          color: '#c084fc',
+          pattern: [1, 0, 1],
+          patternText: 'A = 1, B = 0, Sync = 1',
+          requiresItems: ['pulse_core', 'logic_matrix'],
+          craftTime: 2.4,
+          desc: 'Flagship harmonic artifact. Requires Pulse Core and Logic Matrix in inventory.'
+        }
+      ];
+
+      // Cookie names & limits (standard browser cookie limit ~4096 bytes per entry)
+      const COOKIE_SLOTS_PREFIX = 'lw_slot_';
+      const COOKIE_META_NAME = 'lw_meta_v1';
+      const COOKIE_MAX_SAFE_BYTES = 3800;
+
+      // ==========================================
+      // 2. BROWSER COOKIE STORAGE ENGINE
+      // ==========================================
+      const CookieStorage = {
+        cookiesAvailable: true,
+        lastError: null,
+
+        checkAvailability() {
+          try {
+            const probeKey = 'lw_cookie_probe';
+            document.cookie = `${probeKey}=1; path=/; max-age=60; SameSite=Lax`;
+            const enabled = document.cookie.split('; ').some((row) => row.startsWith(`${probeKey}=`));
+            // Clean up probe cookie
+            document.cookie = `${probeKey}=; path=/; max-age=0; SameSite=Lax`;
+            this.cookiesAvailable = enabled;
+            if (!enabled) {
+              this.lastError = 'Browser cookies appear to be disabled or blocked in this context.';
+            }
+            return enabled;
+          } catch (err) {
+            this.cookiesAvailable = false;
+            this.lastError = 'Unable to access document.cookie (restricted file or privacy mode).';
+            return false;
+          }
+        },
+
+        getAllCookiesMap() {
+          const map = {};
+          if (!document.cookie) return map;
+          const parts = document.cookie.split('; ');
+          for (const part of parts) {
+            const eqIdx = part.indexOf('=');
+            if (eqIdx > 0) {
+              const k = part.slice(0, eqIdx);
+              const v = part.slice(eqIdx + 1);
+              map[k] = v;
+            }
+          }
+          return map;
+        },
+
+        readRaw(name) {
+          const map = this.getAllCookiesMap();
+          if (!(name in map)) return null;
+          try {
+            return decodeURIComponent(map[name]);
+          } catch {
+            return map[name];
+          }
+        },
+
+        writeRaw(name, valueStr, maxAgeSeconds = 60 * 60 * 24 * 365) {
+          this.checkAvailability();
+          const encoded = encodeURIComponent(valueStr);
+          const byteLen = new TextEncoder().encode(`${name}=${encoded}`).length;
+          if (byteLen > COOKIE_MAX_SAFE_BYTES) {
+            return {
+              ok: false,
+              byteLen,
+              reason: `Cookie "${name}" is ${byteLen} bytes (near/over ~4 KB browser cookie limit). Reduce nodes/wires or export JSON.`
+            };
+          }
+          try {
+            document.cookie = `${name}=${encoded}; path=/; max-age=${maxAgeSeconds}; SameSite=Lax`;
+            const verified = this.readRaw(name);
+            if (verified === null && valueStr !== '') {
+              this.cookiesAvailable = false;
+              return {
+                ok: false,
+                byteLen,
+                reason: 'Cookie write was rejected by the browser (cookies may be blocked).'
+              };
+            }
+            this.lastError = null;
+            return { ok: true, byteLen };
+          } catch (err) {
+            this.cookiesAvailable = false;
+            return {
+              ok: false,
+              byteLen,
+              reason: 'Failed to write cookie due to browser security restrictions.'
+            };
+          }
+        },
+
+        deleteCookie(name) {
+          try {
+            document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`;
+          } catch {
+            // Ignore cleanup errors
+          }
+        },
+
+        getWorkshopCookiesByteSize() {
+          const map = this.getAllCookiesMap();
+          let total = 0;
+          for (const [k, v] of Object.entries(map)) {
+            if (k === COOKIE_META_NAME || k.startsWith(COOKIE_SLOTS_PREFIX)) {
+              total += new TextEncoder().encode(`${k}=${v}`).length;
+            }
+          }
+          return total;
+        }
+      };
+
+      // ==========================================
+      // 3. WEB AUDIO SOUND ENGINE
+      // ==========================================
+      const SoundEngine = {
+        ctx: null,
+        enabled: true,
+        lastBuzzTime: 0,
+
+        ensureContext() {
+          if (!this.enabled) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                this.ctx = new AudioCtx();
+              }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            return this.ctx;
+          } catch {
+            return null;
+          }
+        },
+
+        playTone(freq = 440, duration = 0.14, type = 'sine', gainVal = 0.08) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          try {
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+          } catch {
+            // Ignore audio errors on unsupported devices
+          }
+        },
+
+        click() {
+          this.playTone(580, 0.05, 'triangle', 0.05);
+        },
+
+        connect() {
+          this.playTone(740, 0.08, 'sine', 0.06);
+        },
+
+        craftSuccess() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, idx) => {
+            setTimeout(() => this.playTone(n, 0.16, 'triangle', 0.07), idx * 75);
+          });
+        },
+
+        buzzerPulse(pitch = 330) {
+          const nowMs = performance.now();
+          if (nowMs - this.lastBuzzTime < 140) return;
+          this.lastBuzzTime = nowMs;
+          this.playTone(pitch, 0.13, 'sawtooth', 0.045);
+        }
+      };
+
+      // ==========================================
+      // 4. APPLICATION STATE
+      // ==========================================
+      const state = {
+        nodes: [],
+        wires: [],
+        selectedNodeId: null,
+        selectedWireId: null,
+        hoveredNodeId: null,
+        hoveredPort: null,
+        wiringDrag: null,
+        draggingNode: null,
+        panning: null,
+        panX: 0,
+        panY: 0,
+        zoom: 1,
+        running: true,
+        simSpeed: 1,
+        activeCategory: 'logic',
+        pendingPlacementType: null,
+        pendingCraftedItem: null,
+        craftedInventory: {},
+        craftedHistory: [],
+        saveSlots: [],
+        activeSlotId: null,
+        toastTimer: null
+      };
+
+      // ==========================================
+      // 5. UTILITIES & CUSTOM DIALOGS
+      // ==========================================
+      function uid(prefix = 'id') {
+        return `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
+      }
+
+      function showToast(msg, tone = 'info') {
+        const banner = document.getElementById('toast-banner');
+        if (!banner) return;
+        banner.textContent = msg;
+        banner.className = 'px-3 py-1 rounded-xl backdrop-blur border text-xs font-medium shadow-lg transition-all';
+        if (tone === 'warn') {
+          banner.classList.add('bg-amber-500/20', 'border-amber-400/50', 'text-amber-200');
+        } else if (tone === 'error') {
+          banner.classList.add('bg-rose-500/20', 'border-rose-400/50', 'text-rose-200');
+        } else {
+          banner.classList.add('bg-emerald-500/20', 'border-emerald-400/50', 'text-emerald-200');
+        }
+        banner.classList.remove('hidden');
+
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 3000);
+      }
+
+      function showDialog({ title, message, confirmText = 'Confirm', cancelText = 'Cancel', showCancel = true }) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('dialog-modal');
+          const titleEl = document.getElementById('dialog-title');
+          const msgEl = document.getElementById('dialog-message');
+          const confirmBtn = document.getElementById('dialog-confirm');
+          const cancelBtn = document.getElementById('dialog-cancel');
+
+          titleEl.textContent = title;
+          msgEl.textContent = message;
+          confirmBtn.textContent = confirmText;
+          cancelBtn.textContent = cancelText;
+          cancelBtn.classList.toggle('hidden', !showCancel);
+
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+
+          const cleanup = (result) => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmBtn.removeEventListener('click', onConfirm);
+            cancelBtn.removeEventListener('click', onCancel);
+            resolve(result);
+          };
+
+          const onConfirm = () => cleanup(true);
+          const onCancel = () => cleanup(false);
+
+          confirmBtn.addEventListener('click', onConfirm);
+          cancelBtn.addEventListener('click', onCancel);
+        });
+      }
+
+      function formatDate(ts) {
+        if (!ts) return 'Never';
+        try {
+          return new Date(ts).toLocaleString('en-US', {
+            month: 'short',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch {
+          return '—';
+        }
+      }
+
+      function getTotalCraftedCount() {
+        return Object.values(state.craftedInventory).reduce((acc, v) => acc + (Number(v) || 0), 0);
+      }
+
+      // ==========================================
+      // 6. NODE & WIRE MANAGEMENT
+      // ==========================================
+      function createNode(type, x, y, extra = {}) {
+        const def = ELEMENT_DEFS[type];
+        if (!def) return null;
+
+        const width = type === 'fabricator' ? 152 : 120;
+        const height = type === 'fabricator' ? 94 : Math.max(66, Math.max(def.inputs, def.outputs) * 24 + 28);
+
+        const node = {
+          id: uid('n'),
+          type,
+          x: Math.round(x),
+          y: Math.round(y),
+          w: width,
+          h: height,
+          state: Boolean(extra.state) || false,
+          pressed: false,
+          inputs: new Array(def.inputs).fill(0),
+          output: 0,
+          freq: extra.freq || 1.5,
+          clockAccum: 0,
+          latchState: extra.latchState ? 1 : 0,
+          delayBuffer: [0, 0, 0],
+          craftProgress: 0,
+          activeRecipeId: null,
+          customItemId: extra.customItemId || null,
+          customName: extra.customName || null,
+          customIcon: extra.customIcon || null,
+          customColor: extra.customColor || null
+        };
+
+        state.nodes.push(node);
+        return node;
+      }
+
+      function createCraftedDisplayNode(recipe, x, y) {
+        return createNode('lamp', x, y, {
+          customItemId: recipe.id,
+          customName: recipe.name,
+          customIcon: recipe.icon,
+          customColor: recipe.color
+        });
+      }
+
+      function removeNode(nodeId) {
+        state.nodes = state.nodes.filter((n) => n.id !== nodeId);
+        state.wires = state.wires.filter((w) => w.fromNodeId !== nodeId && w.toNodeId !== nodeId);
+        if (state.selectedNodeId === nodeId) {
+          state.selectedNodeId = null;
+        }
+        updateInspector();
+        updateStats();
+      }
+
+      function removeWire(wireId) {
+        state.wires = state.wires.filter((w) => w.id !== wireId);
+        if (state.selectedWireId === wireId) {
+          state.selectedWireId = null;
+        }
+        updateStats();
+      }
+
+      function addWire(fromNodeId, fromPort, toNodeId, toPort) {
+        if (fromNodeId === toNodeId) return false;
+        const fromNode = state.nodes.find((n) => n.id === fromNodeId);
+        const toNode = state.nodes.find((n) => n.id === toNodeId);
+        if (!fromNode || !toNode) return false;
+
+        const fromDef = ELEMENT_DEFS[fromNode.type];
+        const toDef = ELEMENT_DEFS[toNode.type];
+        if (fromPort < 0 || fromPort >= fromDef.outputs) return false;
+        if (toPort < 0 || toPort >= toDef.inputs) return false;
+
+        // Replace any existing wire feeding this input pin
+        state.wires = state.wires.filter((w) => !(w.toNodeId === toNodeId && w.toPort === toPort));
+
+        const exists = state.wires.some(
+          (w) => w.fromNodeId === fromNodeId && w.fromPort === fromPort && w.toNodeId === toNodeId && w.toPort === toPort
+        );
+        if (exists) return false;
+
+        state.wires.push({
+          id: uid('w'),
+          fromNodeId,
+          fromPort,
+          toNodeId,
+          toPort,
+          signal: 0
+        });
+        SoundEngine.connect();
+        updateStats();
+        return true;
+      }
+
+      // ==========================================
+      // 7. FABRICATION & CIRCUIT SIMULATION
+      // ==========================================
+      function findMatchingRecipe(a, b, c) {
+        for (const recipe of CRAFT_RECIPES) {
+          const [pA, pB, pC] = recipe.pattern;
+          const matchA = pA === null || Boolean(a) === Boolean(pA);
+          const matchB = pB === null || Boolean(b) === Boolean(pB);
+          const matchC = pC === null || Boolean(c) === Boolean(pC);
+          if (matchA && matchB && matchC) {
+            return recipe;
+          }
+        }
+        return null;
+      }
+
+      function hasRequiredItems(recipe) {
+        if (!recipe.requiresItems || recipe.requiresItems.length === 0) return true;
+        return recipe.requiresItems.every((itemId) => (state.craftedInventory[itemId] || 0) > 0);
+      }
+
+      function completeCraft(recipe) {
+        state.craftedInventory[recipe.id] = (state.craftedInventory[recipe.id] || 0) + 1;
+        state.craftedHistory.unshift({
+          id: uid('c'),
+          recipeId: recipe.id,
+          name: recipe.name,
+          icon: recipe.icon,
+          timestamp: Date.now()
+        });
+        if (state.craftedHistory.length > 20) {
+          state.craftedHistory.length = 20;
+        }
+        SoundEngine.craftSuccess();
+        showToast(`Crafted ${recipe.icon} ${recipe.name}!`);
+        renderPalette();
+        updateStats();
+        autoSaveActiveSlot();
+      }
+
+      function stepSimulation(dt) {
+        for (const node of state.nodes) {
+          const def = ELEMENT_DEFS[node.type];
+          node.inputs = new Array(def.inputs).fill(0);
+        }
+
+        for (const wire of state.wires) {
+          const src = state.nodes.find((n) => n.id === wire.fromNodeId);
+          const dst = state.nodes.find((n) => n.id === wire.toNodeId);
+          if (!src || !dst) {
+            wire.signal = 0;
+            continue;
+          }
+          const sig = src.output ? 1 : 0;
+          wire.signal = sig;
+          if (wire.toPort >= 0 && wire.toPort < dst.inputs.length) {
+            dst.inputs[wire.toPort] = sig;
+          }
+        }
+
+        for (const node of state.nodes) {
+          const prevOut = node.output;
+
+          switch (node.type) {
+            case 'switch': {
+              node.output = node.state ? 1 : 0;
+              break;
+            }
+            case 'button': {
+              node.output = node.pressed || node.state ? 1 : 0;
+              break;
+            }
+            case 'clock': {
+              const freq = Math.max(0.2, Math.min(8, Number(node.freq) || 1.5));
+              const halfPeriod = 0.5 / freq;
+              node.clockAccum += dt;
+              if (node.clockAccum >= halfPeriod) {
+                node.clockAccum %= halfPeriod;
+                node.output = node.output ? 0 : 1;
+              }
+              break;
+            }
+            case 'and': {
+              node.output = node.inputs[0] && node.inputs[1] ? 1 : 0;
+              break;
+            }
+            case 'or': {
+              node.output = node.inputs[0] || node.inputs[1] ? 1 : 0;
+              break;
+            }
+            case 'not': {
+              node.output = node.inputs[0] ? 0 : 1;
+              break;
+            }
+            case 'xor': {
+              node.output = node.inputs[0] !== node.inputs[1] ? 1 : 0;
+              break;
+            }
+            case 'nand': {
+              node.output = node.inputs[0] && node.inputs[1] ? 0 : 1;
+              break;
+            }
+            case 'nor': {
+              node.output = node.inputs[0] || node.inputs[1] ? 0 : 1;
+              break;
+            }
+            case 'latch': {
+              const s = node.inputs[0] ? 1 : 0;
+              const r = node.inputs[1] ? 1 : 0;
+              if (r === 1) {
+                node.latchState = 0;
+              } else if (s === 1) {
+                node.latchState = 1;
+              }
+              node.output = node.latchState ? 1 : 0;
+              break;
+            }
+            case 'delay': {
+              node.clockAccum += dt;
+              const delayStep = 0.25;
+              if (node.clockAccum >= delayStep) {
+                node.clockAccum %= delayStep;
+                node.output = node.delayBuffer[0] ? 1 : 0;
+                node.delayBuffer[0] = node.delayBuffer[1];
+                node.delayBuffer[1] = node.inputs[0] ? 1 : 0;
+              }
+              break;
+            }
+            case 'extractor': {
+              const powered = Boolean(node.inputs[0]);
+              if (powered) {
+                node.clockAccum = Math.min(1, node.clockAccum + dt * 1.6);
+                node.output = node.clockAccum >= 0.35 ? 1 : 0;
+              } else {
+                node.clockAccum = Math.max(0, node.clockAccum - dt * 2.2);
+                node.output = node.clockAccum > 0.7 ? 1 : 0;
+              }
+              break;
+            }
+            case 'lamp': {
+              break;
+            }
+            case 'buzzer': {
+              if (node.inputs[0] && !prevOut) {
+                SoundEngine.buzzerPulse(440);
+              }
+              break;
+            }
+            case 'fabricator': {
+              const [a, b, c] = node.inputs;
+              const recipe = findMatchingRecipe(a, b, c);
+              if (recipe && hasRequiredItems(recipe)) {
+                if (node.activeRecipeId !== recipe.id) {
+                  node.activeRecipeId = recipe.id;
+                  node.craftProgress = 0;
+                }
+                node.craftProgress += dt / recipe.craftTime;
+                node.output = 0;
+                if (node.craftProgress >= 1) {
+                  node.craftProgress = 0;
+                  node.output = 1;
+                  completeCraft(recipe);
+                }
+              } else {
+                node.activeRecipeId = recipe ? recipe.id : null;
+                node.craftProgress = Math.max(0, node.craftProgress - dt * 0.8);
+                node.output = 0;
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      // ==========================================
+      // 8. COOKIE SAVE SLOTS & SETTINGS SERIALIZATION
+      // ==========================================
+      function serializeCompactWorkshop() {
+        // Compact schema keeps cookie payload well under ~4 KB for typical circuits
+        return {
+          v: 1,
+          n: state.nodes.map((n) => [
+            n.id,
+            n.type,
+            n.x,
+            n.y,
+            n.state ? 1 : 0,
+            Number(n.freq) || 1.5,
+            n.latchState ? 1 : 0,
+            n.customItemId || null,
+            n.customName || null,
+            n.customIcon || null,
+            n.customColor || null
+          ]),
+          w: state.wires.map((w) => [w.id, w.fromNodeId, w.fromPort, w.toNodeId, w.toPort]),
+          inv: state.craftedInventory,
+          hist: state.craftedHistory.slice(0, 8),
+          cam: [state.panX, state.panY, state.zoom]
+        };
+      }
+
+      function serializeFullBackupJson() {
+        return {
+          app: 'Logic Workshop',
+          storage: 'cookies',
+          exportedAt: new Date().toISOString(),
+          workshop: serializeCompactWorkshop(),
+          slots: state.saveSlots.map((s) => ({
+            id: s.id,
+            name: s.name,
+            updatedAt: s.updatedAt,
+            data: s.data
+          }))
+        };
+      }
+
+      function applyCompactWorkshop(data) {
+        if (!data || !Array.isArray(data.n) || !Array.isArray(data.w)) {
+          throw new Error('Invalid circuit save format');
+        }
+
+        state.nodes = data.n.map((row) => {
+          const [id, type, x, y, st, freq, latch, customItemId, customName, customIcon, customColor] = row;
+          const def = ELEMENT_DEFS[type] || ELEMENT_DEFS.switch;
+          const width = def.type === 'fabricator' ? 152 : 120;
+          const height = def.type === 'fabricator' ? 94 : Math.max(66, Math.max(def.inputs, def.outputs) * 24 + 28);
+          return {
+            id: id || uid('n'),
+            type: def.type,
+            x: Number(x) || 120,
+            y: Number(y) || 120,
+            w: width,
+            h: height,
+            state: Boolean(st),
+            pressed: false,
+            inputs: new Array(def.inputs).fill(0),
+            output: Boolean(st) ? 1 : 0,
+            freq: Number(freq) || 1.5,
+            clockAccum: 0,
+            latchState: latch ? 1 : 0,
+            delayBuffer: [0, 0, 0],
+            craftProgress: 0,
+            activeRecipeId: null,
+            customItemId: customItemId || null,
+            customName: customName || null,
+            customIcon: customIcon || null,
+            customColor: customColor || null
+          };
+        });
+
+        const validIds = new Set(state.nodes.map((n) => n.id));
+        state.wires = data.w
+          .filter((row) => validIds.has(row[1]) && validIds.has(row[3]))
+          .map((row) => ({
+            id: row[0] || uid('w'),
+            fromNodeId: row[1],
+            fromPort: Number(row[2]) || 0,
+            toNodeId: row[3],
+            toPort: Number(row[4]) || 0,
+            signal: 0
+          }));
+
+        state.craftedInventory = data.inv && typeof data.inv === 'object' ? { ...data.inv } : {};
+        state.craftedHistory = Array.isArray(data.hist) ? [...data.hist] : [];
+
+        if (Array.isArray(data.cam)) {
+          state.panX = Number(data.cam[0]) || 0;
+          state.panY = Number(data.cam[1]) || 0;
+          state.zoom = Math.max(0.5, Math.min(2, Number(data.cam[2]) || 1));
+        }
+
+        state.selectedNodeId = null;
+        state.selectedWireId = null;
+        updateStats();
+        updateInspector();
+        renderPalette();
+        updateZoomLabel();
+      }
+
+      function saveCookieMeta() {
+        const metaPayload = JSON.stringify({
+          activeSlotId: state.activeSlotId,
+          soundEnabled: SoundEngine.enabled,
+          simSpeed: state.simSpeed,
+          slots: state.saveSlots.map((s) => ({
+            id: s.id,
+            name: s.name,
+            updatedAt: s.updatedAt,
+            hasData: Boolean(s.data)
+          }))
+        });
+        return CookieStorage.writeRaw(COOKIE_META_NAME, metaPayload);
+      }
+
+      function saveSlotDataCookie(slot) {
+        if (!slot.data) {
+          CookieStorage.deleteCookie(`${COOKIE_SLOTS_PREFIX}${slot.id}`);
+          return { ok: true, byteLen: 0 };
+        }
+        return CookieStorage.writeRaw(`${COOKIE_SLOTS_PREFIX}${slot.id}`, JSON.stringify(slot.data));
+      }
+
+      function persistAllToCookies() {
+        const metaRes = saveCookieMeta();
+        if (!metaRes.ok) {
+          return metaRes;
+        }
+        for (const slot of state.saveSlots) {
+          if (slot.data) {
+            const slotRes = saveSlotDataCookie(slot);
+            if (!slotRes.ok) {
+              return slotRes;
+            }
+          }
+        }
+        updateCookieMeterUI();
+        return { ok: true };
+      }
+
+      function ensureDefaultCookieSlots() {
+        CookieStorage.checkAvailability();
+        const rawMeta = CookieStorage.readRaw(COOKIE_META_NAME);
+
+        if (rawMeta) {
+          try {
+            const meta = JSON.parse(rawMeta);
+            if (typeof meta.soundEnabled === 'boolean') {
+              SoundEngine.enabled = meta.soundEnabled;
+              document.getElementById('sound-icon').textContent = SoundEngine.enabled ? '🔊' : '🔇';
+              document.getElementById('sound-text').textContent = SoundEngine.enabled ? 'Sound' : 'Muted';
+            }
+            if (typeof meta.simSpeed === 'number') {
+              state.simSpeed = meta.simSpeed;
+            }
+            state.activeSlotId = meta.activeSlotId || null;
+
+            if (Array.isArray(meta.slots) && meta.slots.length > 0) {
+              state.saveSlots = meta.slots.map((mSlot) => {
+                const rawSlotData = CookieStorage.readRaw(`${COOKIE_SLOTS_PREFIX}${mSlot.id}`);
+                let parsedData = null;
+                if (rawSlotData) {
+                  try {
+                    parsedData = JSON.parse(rawSlotData);
+                  } catch {
+                    parsedData = null;
+                  }
+                }
+                return {
+                  id: mSlot.id,
+                  name: mSlot.name || 'Save Slot',
+                  updatedAt: mSlot.updatedAt || null,
+                  data: parsedData
+                };
+              });
+              updateCookieMeterUI();
+              return;
+            }
+          } catch {
+            // Fall through to default cookie slots
+          }
+        }
+
+        state.saveSlots = [
+          { id: 's1', name: 'Slot 1 — Starter Circuit', updatedAt: null, data: null },
+          { id: 's2', name: 'Slot 2 — Fabricator Lab', updatedAt: null, data: null },
+          { id: 's3', name: 'Slot 3 — Latch Memory', updatedAt: null, data: null },
+          { id: 's4', name: 'Slot 4 — Experimental', updatedAt: null, data: null }
+        ];
+        saveCookieMeta();
+        updateCookieMeterUI();
+      }
+
+      function updateCookieMeterUI() {
+        const bytes = CookieStorage.getWorkshopCookiesByteSize();
+        const statEl = document.getElementById('stat-cookie-bytes');
+        if (statEl) statEl.textContent = `${bytes} B`;
+
+        const meterEl = document.getElementById('cookie-meter-text');
+        if (meterEl) meterEl.textContent = `Cookie usage: ${bytes} / ${COOKIE_MAX_SAFE_BYTES} B`;
+
+        const warnEl = document.getElementById('cookie-warning-banner');
+        if (!warnEl) return;
+
+        const warnings = [];
+        if (!CookieStorage.cookiesAvailable) {
+          warnings.push(
+            CookieStorage.lastError ||
+              'Cookies are disabled or unavailable in this browser context. Use JSON export/download to keep your progress.'
+          );
+        }
+        if (bytes >= COOKIE_MAX_SAFE_BYTES * 0.75) {
+          warnings.push(
+            `Cookie storage is at ${bytes} B (approaching the ~4 KB browser cookie limit). Consider simplifying your circuit or exporting JSON.`
+          );
+        }
+
+        if (warnings.length > 0) {
+          warnEl.innerHTML = warnings.map((w) => `<div>⚠️ ${w}</div>`).join('');
+          warnEl.classList.remove('hidden');
+        } else {
+          warnEl.classList.add('hidden');
+        }
+      }
+
+      function saveToSlot(slotId, customName = null) {
+        const slot = state.saveSlots.find((s) => s.id === slotId);
+        if (!slot) return;
+        const prevName = slot.name;
+        const prevUpdated = slot.updatedAt;
+        const prevData = slot.data;
+
+        if (customName && customName.trim()) {
+          slot.name = customName.trim();
+        }
+        slot.updatedAt = Date.now();
+        slot.data = serializeCompactWorkshop();
+        state.activeSlotId = slot.id;
+
+        const slotWrite = saveSlotDataCookie(slot);
+        const metaWrite = saveCookieMeta();
+
+        if (!slotWrite.ok || !metaWrite.ok) {
+          // Roll back in-memory slot state if cookie write failed
+          slot.name = prevName;
+          slot.updatedAt = prevUpdated;
+          slot.data = prevData;
+          updateCookieMeterUI();
+          renderSaveSlotsModal();
+          showToast(slotWrite.reason || metaWrite.reason || 'Cookie save failed', 'warn');
+          return;
+        }
+
+        updateCookieMeterUI();
+        const badge = document.getElementById('save-status-badge');
+        if (badge) badge.textContent = `Cookie Saved: ${slot.name}`;
+        showToast(`Saved to cookie slot "${slot.name}" (${slotWrite.byteLen} B)`);
+        renderSaveSlotsModal();
+      }
+
+      function loadFromSlot(slotId) {
+        const slot = state.saveSlots.find((s) => s.id === slotId);
+        if (!slot || !slot.data) {
+          showToast('This cookie slot is empty', 'warn');
+          return;
+        }
+        try {
+          applyCompactWorkshop(slot.data);
+          state.activeSlotId = slot.id;
+          saveCookieMeta();
+          const badge = document.getElementById('save-status-badge');
+          if (badge) badge.textContent = `Loaded Cookie: ${slot.name}`;
+          showToast(`Loaded "${slot.name}"`);
+          closeSavesModal();
+        } catch {
+          showToast('Failed to parse cookie save data', 'error');
+        }
+      }
+
+      function createNewSaveSlot(name) {
+        const cleanName = (name || '').trim() || `Slot ${state.saveSlots.length + 1}`;
+        const newSlot = {
+          id: uid('s'),
+          name: cleanName,
+          updatedAt: Date.now(),
+          data: serializeCompactWorkshop()
+        };
+        const slotWrite = saveSlotDataCookie(newSlot);
+        if (!slotWrite.ok) {
+          showToast(slotWrite.reason || 'Could not create cookie slot', 'warn');
+          return;
+        }
+
+        state.saveSlots.unshift(newSlot);
+        state.activeSlotId = newSlot.id;
+        const metaWrite = saveCookieMeta();
+        if (!metaWrite.ok) {
+          CookieStorage.deleteCookie(`${COOKIE_SLOTS_PREFIX}${newSlot.id}`);
+          state.saveSlots.shift();
+          showToast(metaWrite.reason || 'Cookie metadata limit reached', 'warn');
+          return;
+        }
+
+        updateCookieMeterUI();
+        showToast(`Created cookie slot "${cleanName}"`);
+        renderSaveSlotsModal();
+      }
+
+      async function deleteSaveSlot(slotId) {
+        const slot = state.saveSlots.find((s) => s.id === slotId);
+        if (!slot) return;
+        const ok = await showDialog({
+          title: 'Delete Cookie Save Slot?',
+          message: `Remove cookie slot "${slot.name}" and clear its browser cookie?`,
+          confirmText: 'Delete',
+          cancelText: 'Cancel'
+        });
+        if (!ok) return;
+
+        CookieStorage.deleteCookie(`${COOKIE_SLOTS_PREFIX}${slot.id}`);
+        state.saveSlots = state.saveSlots.filter((s) => s.id !== slotId);
+        if (state.saveSlots.length === 0) {
+          state.saveSlots.push({ id: uid('s'), name: 'Slot 1 — Starter', updatedAt: null, data: null });
+        }
+        if (state.activeSlotId === slotId) {
+          state.activeSlotId = null;
+        }
+        saveCookieMeta();
+        updateCookieMeterUI();
+        showToast('Cookie slot deleted');
+        renderSaveSlotsModal();
+      }
+
+      function autoSaveActiveSlot() {
+        if (!state.activeSlotId) return;
+        const slot = state.saveSlots.find((s) => s.id === state.activeSlotId);
+        if (!slot) return;
+        slot.updatedAt = Date.now();
+        slot.data = serializeCompactWorkshop();
+        const res = saveSlotDataCookie(slot);
+        if (res.ok) {
+          saveCookieMeta();
+          updateCookieMeterUI();
+        }
+      }
+
+      // ==========================================
+      // 9. STARTER EXAMPLE CIRCUIT
+      // ==========================================
+      function loadStarterExample() {
+        state.nodes = [];
+        state.wires = [];
+        state.panX = 0;
+        state.panY = 0;
+        state.zoom = 1;
+
+        const swA = createNode('switch', 80, 100, { state: true });
+        const swB = createNode('switch', 80, 220, { state: false });
+        const clk = createNode('clock', 80, 340, { freq: 1 });
+        const andGate = createNode('and', 280, 140);
+        const lamp = createNode('lamp', 490, 140);
+        const fab = createNode('fabricator', 490, 285);
+
+        // Wire Toggle Switch A + Clock Generator -> AND Gate -> Beacon Light
+        addWire(swA.id, 0, andGate.id, 0);
+        addWire(clk.id, 0, andGate.id, 1);
+        addWire(andGate.id, 0, lamp.id, 0);
+
+        // Route A=1, B=0, Clk to Item Fabricator to craft Power Cell
+        addWire(swA.id, 0, fab.id, 0);
+        addWire(swB.id, 0, fab.id, 1);
+        addWire(clk.id, 0, fab.id, 2);
+
+        state.selectedNodeId = fab.id;
+        updateStats();
+        updateInspector();
+        renderPalette();
+        updateZoomLabel();
+      }
+
+      // ==========================================
+      // 10. CANVAS COORDINATES & RENDERING
+      // ==========================================
+      const canvas = document.getElementById('circuit-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        const parent = canvas.parentElement;
+        if (!parent) return;
+        const rect = parent.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function screenToWorld(sx, sy) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = sx - rect.left;
+        const cy = sy - rect.top;
+        return {
+          x: (cx - state.panX) / state.zoom,
+          y: (cy - state.panY) / state.zoom
+        };
+      }
+
+      function snapToGrid(val) {
+        return Math.round(val / 14) * 14;
+      }
+
+      function getPortPosition(node, kind, index) {
+        const def = ELEMENT_DEFS[node.type];
+        if (kind === 'in') {
+          const count = def.inputs;
+          const spacing = node.h / (count + 1);
+          return {
+            x: node.x,
+            y: node.y + spacing * (index + 1)
+          };
+        } else {
+          const count = def.outputs;
+          const spacing = node.h / (count + 1);
+          return {
+            x: node.x + node.w,
+            y: node.y + spacing * (index + 1)
+          };
+        }
+      }
+
+      function hitTestPort(wx, wy) {
+        const radius = 11;
+        for (let i = state.nodes.length - 1; i >= 0; i--) {
+          const node = state.nodes[i];
+          const def = ELEMENT_DEFS[node.type];
+
+          for (let p = 0; p < def.outputs; p++) {
+            const pos = getPortPosition(node, 'out', p);
+            if (Math.hypot(wx - pos.x, wy - pos.y) <= radius) {
+              return { nodeId: node.id, kind: 'out', index: p, x: pos.x, y: pos.y };
+            }
+          }
+
+          for (let p = 0; p < def.inputs; p++) {
+            const pos = getPortPosition(node, 'in', p);
+            if (Math.hypot(wx - pos.x, wy - pos.y) <= radius) {
+              return { nodeId: node.id, kind: 'in', index: p, x: pos.x, y: pos.y };
+            }
+          }
+        }
+        return null;
+      }
+
+      function hitTestNode(wx, wy) {
+        for (let i = state.nodes.length - 1; i >= 0; i--) {
+          const n = state.nodes[i];
+          if (wx >= n.x && wx <= n.x + n.w && wy >= n.y && wy <= n.y + n.h) {
+            return n;
+          }
+        }
+        return null;
+      }
+
+      function distToBezier(px, py, x0, y0, x1, y1, x2, y2, x3, y3) {
+        let minDist = Infinity;
+        const steps = 24;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const u = 1 - t;
+          const bx = u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3;
+          const by = u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3;
+          const d = Math.hypot(px - bx, py - by);
+          if (d < minDist) minDist = d;
+        }
+        return minDist;
+      }
+
+      function hitTestWire(wx, wy) {
+        for (const wire of state.wires) {
+          const src = state.nodes.find((n) => n.id === wire.fromNodeId);
+          const dst = state.nodes.find((n) => n.id === wire.toNodeId);
+          if (!src || !dst) continue;
+          const p0 = getPortPosition(src, 'out', wire.fromPort);
+          const p3 = getPortPosition(dst, 'in', wire.toPort);
+          const dx = Math.max(50, Math.abs(p3.x - p0.x) * 0.5);
+          const d = distToBezier(wx, wy, p0.x, p0.y, p0.x + dx, p0.y, p3.x - dx, p3.y, p3.x, p3.y);
+          if (d <= 8) return wire;
+        }
+        return null;
+      }
+
+      function drawRoundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      }
+
+      function drawScene(timeSec) {
+        const rect = canvas.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.save();
+        const gridSize = 28 * state.zoom;
+        const offsetX = ((state.panX % gridSize) + gridSize) % gridSize;
+        const offsetY = ((state.panY % gridSize) + gridSize) % gridSize;
+
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+        ctx.lineWidth = 1;
+        for (let x = offsetX; x < width; x += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let y = offsetY; y < height; y += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        ctx.translate(state.panX, state.panY);
+        ctx.scale(state.zoom, state.zoom);
+
+        // Draw wires
+        for (const wire of state.wires) {
+          const src = state.nodes.find((n) => n.id === wire.fromNodeId);
+          const dst = state.nodes.find((n) => n.id === wire.toNodeId);
+          if (!src || !dst) continue;
+
+          const p0 = getPortPosition(src, 'out', wire.fromPort);
+          const p3 = getPortPosition(dst, 'in', wire.toPort);
+          const dx = Math.max(50, Math.abs(p3.x - p0.x) * 0.5);
+          const p1x = p0.x + dx;
+          const p1y = p0.y;
+          const p2x = p3.x - dx;
+          const p2y = p3.y;
+
+          const active = Boolean(wire.signal);
+          const isSelected = state.selectedWireId === wire.id;
+
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.bezierCurveTo(p1x, p1y, p2x, p2y, p3.x, p3.y);
+          ctx.lineWidth = isSelected ? 5 : active ? 3.5 : 2.5;
+          ctx.strokeStyle = isSelected ? '#f43f5e' : active ? '#34d399' : '#334155';
+          ctx.stroke();
+
+          if (active) {
+            const t = (timeSec * 1.4) % 1;
+            const u = 1 - t;
+            const pulseX = u * u * u * p0.x + 3 * u * u * t * p1x + 3 * u * t * t * p2x + t * t * t * p3.x;
+            const pulseY = u * u * u * p0.y + 3 * u * u * t * p1y + 3 * u * t * t * p2y + t * t * t * p3.y;
+            ctx.beginPath();
+            ctx.arc(pulseX, pulseY, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#a7f3d0';
+            ctx.fill();
+          }
+        }
+
+        // Draw active wiring preview
+        if (state.wiringDrag) {
+          const srcNode = state.nodes.find((n) => n.id === state.wiringDrag.fromNodeId);
+          if (srcNode) {
+            const p0 = getPortPosition(srcNode, 'out', state.wiringDrag.fromPort);
+            const p3 = { x: state.wiringDrag.x, y: state.wiringDrag.y };
+            const dx = Math.max(50, Math.abs(p3.x - p0.x) * 0.5);
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.bezierCurveTo(p0.x + dx, p0.y, p3.x - dx, p3.y, p3.x, p3.y);
+            ctx.lineWidth = 3;
+            ctx.setLineDash([6, 4]);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        }
+
+        // Draw circuit nodes
+        for (const node of state.nodes) {
+          const def = ELEMENT_DEFS[node.type];
+          const isSelected = state.selectedNodeId === node.id;
+          const accent = node.customColor || def.color;
+          const lit = node.type === 'lamp' ? Boolean(node.inputs[0]) : Boolean(node.output);
+
+          if (lit) {
+            ctx.save();
+            ctx.shadowColor = accent;
+            ctx.shadowBlur = 16;
+            drawRoundRect(node.x, node.y, node.w, node.h, 12);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+            ctx.fill();
+            ctx.restore();
+          }
+
+          drawRoundRect(node.x, node.y, node.w, node.h, 12);
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+          ctx.lineWidth = isSelected ? 2.5 : 1.5;
+          ctx.strokeStyle = isSelected ? '#ffffff' : lit ? accent : '#334155';
+          ctx.stroke();
+
+          ctx.save();
+          drawRoundRect(node.x, node.y, node.w, 22, 12);
+          ctx.fillStyle = lit ? accent + '33' : 'rgba(30, 41, 59, 0.7)';
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const titleText = node.customName ? `${node.customIcon || '✦'} ${node.customName}` : def.name;
+          ctx.fillText(titleText, node.x + node.w / 2, node.y + 11, node.w - 14);
+
+          const centerY = node.y + node.h / 2 + 7;
+          if (node.type === 'fabricator') {
+            const recipe = findMatchingRecipe(node.inputs[0], node.inputs[1], node.inputs[2]);
+            const ready = recipe && hasRequiredItems(recipe);
+            ctx.font = '600 11px JetBrains Mono, monospace';
+            ctx.fillStyle = ready ? '#38bdf8' : recipe ? '#fbbf24' : '#64748b';
+            ctx.fillText(
+              recipe ? `${recipe.icon} ${recipe.name}` : 'Awaiting Pattern',
+              node.x + node.w / 2,
+              centerY - 7,
+              node.w - 22
+            );
+
+            const barW = node.w - 28;
+            const barH = 7;
+            const barX = node.x + 14;
+            const barY = centerY + 6;
+            drawRoundRect(barX, barY, barW, barH, 4);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+
+            if (node.craftProgress > 0) {
+              drawRoundRect(barX, barY, barW * Math.min(1, node.craftProgress), barH, 4);
+              ctx.fillStyle = '#10b981';
+              ctx.fill();
+            }
+          } else {
+            ctx.font = '700 13px JetBrains Mono, monospace';
+            ctx.fillStyle = lit ? accent : '#64748b';
+            const badgeVal =
+              node.type === 'lamp'
+                ? lit
+                  ? 'HIGH (1)'
+                  : 'LOW (0)'
+                : node.output
+                  ? 'OUT: HIGH (1)'
+                  : 'OUT: LOW (0)';
+            ctx.fillText(badgeVal, node.x + node.w / 2, centerY);
+          }
+
+          // Input pins (left)
+          for (let i = 0; i < def.inputs; i++) {
+            const pos = getPortPosition(node, 'in', i);
+            const activeIn = Boolean(node.inputs[i]);
+            const isHovered =
+              state.hoveredPort &&
+              state.hoveredPort.nodeId === node.id &&
+              state.hoveredPort.kind === 'in' &&
+              state.hoveredPort.index === i;
+
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, isHovered ? 7.5 : 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = activeIn ? '#38bdf8' : '#1e293b';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = isHovered ? '#ffffff' : activeIn ? '#7dd3fc' : '#94a3b8';
+            ctx.stroke();
+
+            if (def.inputLabels[i]) {
+              ctx.font = '600 9px JetBrains Mono, monospace';
+              ctx.fillStyle = '#94a3b8';
+              ctx.textAlign = 'left';
+              ctx.fillText(def.inputLabels[i], pos.x + 9, pos.y);
+            }
+          }
+
+          // Output pins (right)
+          for (let o = 0; o < def.outputs; o++) {
+            const pos = getPortPosition(node, 'out', o);
+            const activeOut = Boolean(node.output);
+            const isHovered =
+              state.hoveredPort &&
+              state.hoveredPort.nodeId === node.id &&
+              state.hoveredPort.kind === 'out' &&
+              state.hoveredPort.index === o;
+
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, isHovered ? 7.5 : 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = activeOut ? '#10b981' : '#1e293b';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = isHovered ? '#ffffff' : activeOut ? '#6ee7b7' : '#94a3b8';
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // ==========================================
+      // 11. POINTER & KEYBOARD INTERACTION
+      // ==========================================
+      function handlePointerDown(clientX, clientY, button = 0) {
+        SoundEngine.ensureContext();
+        const world = screenToWorld(clientX, clientY);
+
+        if (button === 2) {
+          const node = hitTestNode(world.x, world.y);
+          if (node) {
+            removeNode(node.id);
+            SoundEngine.click();
+            return;
+          }
+          const wire = hitTestWire(world.x, world.y);
+          if (wire) {
+            removeWire(wire.id);
+            SoundEngine.click();
+            return;
+          }
+          return;
+        }
+
+        if (state.pendingPlacementType) {
+          const def = ELEMENT_DEFS[state.pendingPlacementType];
+          const node = createNode(
+            state.pendingPlacementType,
+            snapToGrid(world.x - (def.type === 'fabricator' ? 76 : 60)),
+            snapToGrid(world.y - 36)
+          );
+          state.selectedNodeId = node ? node.id : null;
+          state.pendingPlacementType = null;
+          document.getElementById('current-tool-label').textContent = 'Select / Wire';
+          SoundEngine.click();
+          updateStats();
+          updateInspector();
+          renderPalette();
+          return;
+        }
+
+        if (state.pendingCraftedItem) {
+          const recipe = CRAFT_RECIPES.find((r) => r.id === state.pendingCraftedItem);
+          const count = state.craftedInventory[state.pendingCraftedItem] || 0;
+          if (recipe && count > 0) {
+            const node = createCraftedDisplayNode(recipe, snapToGrid(world.x - 60), snapToGrid(world.y - 36));
+            state.selectedNodeId = node ? node.id : null;
+            state.pendingCraftedItem = null;
+            document.getElementById('current-tool-label').textContent = 'Select / Wire';
+            SoundEngine.connect();
+            updateStats();
+            updateInspector();
+            renderPalette();
+          }
+          return;
+        }
+
+        const port = hitTestPort(world.x, world.y);
+        if (port && port.kind === 'out') {
+          state.wiringDrag = {
+            fromNodeId: port.nodeId,
+            fromPort: port.index,
+            x: world.x,
+            y: world.y
+          };
+          return;
+        }
+
+        const node = hitTestNode(world.x, world.y);
+        if (node) {
+          state.selectedNodeId = node.id;
+          state.selectedWireId = null;
+
+          if (node.type === 'switch') {
+            node.state = !node.state;
+            node.output = node.state ? 1 : 0;
+            SoundEngine.click();
+          } else if (node.type === 'button') {
+            node.pressed = true;
+            node.output = 1;
+            SoundEngine.click();
+          }
+
+          state.draggingNode = {
+            nodeId: node.id,
+            offsetX: world.x - node.x,
+            offsetY: world.y - node.y
+          };
+          updateInspector();
+          return;
+        }
+
+        const wire = hitTestWire(world.x, world.y);
+        if (wire) {
+          state.selectedWireId = wire.id;
+          state.selectedNodeId = null;
+          updateInspector();
+          return;
+        }
+
+        state.selectedNodeId = null;
+        state.selectedWireId = null;
+        state.panning = {
+          startX: clientX,
+          startY: clientY,
+          origPanX: state.panX,
+          origPanY: state.panY
+        };
+        updateInspector();
+      }
+
+      function handlePointerMove(clientX, clientY) {
+        const world = screenToWorld(clientX, clientY);
+        state.hoveredPort = hitTestPort(world.x, world.y);
+        const hovered = hitTestNode(world.x, world.y);
+        state.hoveredNodeId = hovered ? hovered.id : null;
+
+        if (state.wiringDrag) {
+          state.wiringDrag.x = world.x;
+          state.wiringDrag.y = world.y;
+          return;
+        }
+
+        if (state.draggingNode) {
+          const node = state.nodes.find((n) => n.id === state.draggingNode.nodeId);
+          if (node) {
+            node.x = snapToGrid(world.x - state.draggingNode.offsetX);
+            node.y = snapToGrid(world.y - state.draggingNode.offsetY);
+          }
+          return;
+        }
+
+        if (state.panning) {
+          state.panX = state.panning.origPanX + (clientX - state.panning.startX);
+          state.panY = state.panning.origPanY + (clientY - state.panning.startY);
+        }
+      }
+
+      function handlePointerUp(clientX, clientY) {
+        if (state.wiringDrag) {
+          const world = screenToWorld(clientX, clientY);
+          const targetPort = hitTestPort(world.x, world.y);
+          if (targetPort && targetPort.kind === 'in') {
+            addWire(state.wiringDrag.fromNodeId, state.wiringDrag.fromPort, targetPort.nodeId, targetPort.index);
+          }
+          state.wiringDrag = null;
+        }
+
+        for (const node of state.nodes) {
+          if (node.type === 'button' && node.pressed) {
+            node.pressed = false;
+            node.output = node.state ? 1 : 0;
+          }
+        }
+
+        state.draggingNode = null;
+        state.panning = null;
+      }
+
+      canvas.addEventListener('mousedown', (e) => {
+        handlePointerDown(e.clientX, e.clientY, e.button);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        handlePointerMove(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        handlePointerUp(e.clientX, e.clientY);
+      });
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      canvas.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches.length === 1) {
+            const t = e.touches[0];
+            handlePointerDown(t.clientX, t.clientY, 0);
+          }
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        'touchmove',
+        (e) => {
+          if (e.touches.length === 1) {
+            e.preventDefault();
+            const t = e.touches[0];
+            handlePointerMove(t.clientX, t.clientY);
+          }
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        'touchend',
+        (e) => {
+          const t = e.changedTouches[0];
+          if (t) {
+            handlePointerUp(t.clientX, t.clientY);
+          }
+        },
+        { passive: false }
+      );
+
+      canvas.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          state.zoom = Math.max(0.5, Math.min(2, Number((state.zoom * factor).toFixed(2))));
+          updateZoomLabel();
+        },
+        { passive: false }
+      );
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Delete' || e.key === 'Backspace') {
+          const activeTag = document.activeElement && document.activeElement.tagName;
+          if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+          if (state.selectedNodeId) {
+            removeNode(state.selectedNodeId);
+          } else if (state.selectedWireId) {
+            removeWire(state.selectedWireId);
+          }
+        }
+      });
+
+      // ==========================================
+      // 12. UI RENDERING: PALETTE, INSPECTOR, MODALS
+      // ==========================================
+      function updateStats() {
+        document.getElementById('stat-nodes').textContent = String(state.nodes.length);
+        document.getElementById('stat-wires').textContent = String(state.wires.length);
+        document.getElementById('crafted-count-badge').textContent = String(getTotalCraftedCount());
+        updateCookieMeterUI();
+      }
+
+      function updateZoomLabel() {
+        document.getElementById('btn-zoom-reset').textContent = `${Math.round(state.zoom * 100)}%`;
+      }
+
+      function updateInspector() {
+        const panel = document.getElementById('selected-node-details');
+        if (!panel) return;
+
+        if (state.selectedNodeId) {
+          const node = state.nodes.find((n) => n.id === state.selectedNodeId);
+          if (node) {
+            const def = ELEMENT_DEFS[node.type];
+            let extraHtml = '';
+
+            if (node.type === 'clock') {
+              extraHtml = `
+                <div class="mt-2 flex items-center justify-between gap-2">
+                  <label class="text-[11px] text-slate-300">Rate: <span id="insp-freq-val" class="font-mono-tech text-cyan-300">${node.freq.toFixed(1)} Hz</span></label>
+                  <input id="insp-freq-input" type="range" min="0.4" max="5" step="0.2" value="${node.freq}" class="w-28 accent-cyan-400 cursor-pointer" />
+                </div>
+              `;
+            } else if (node.type === 'switch') {
+              extraHtml = `
+                <div class="mt-2">
+                  <button id="insp-toggle-sw" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 cursor-pointer">
+                    Toggle State (${node.state ? 'HIGH / 1' : 'LOW / 0'})
+                  </button>
+                </div>
+              `;
+            }
+
+            panel.innerHTML = `
+              <div class="font-semibold text-white">${node.customName || def.name}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${def.desc}</div>
+              ${extraHtml}
+            `;
+
+            const freqInput = document.getElementById('insp-freq-input');
+            if (freqInput) {
+              freqInput.addEventListener('input', (ev) => {
+                node.freq = parseFloat(ev.target.value) || 1;
+                const valEl = document.getElementById('insp-freq-val');
+                if (valEl) valEl.textContent = `${node.freq.toFixed(1)} Hz`;
+              });
+            }
+
+            const toggleBtn = document.getElementById('insp-toggle-sw');
+            if (toggleBtn) {
+              toggleBtn.addEventListener('click', () => {
+                node.state = !node.state;
+                node.output = node.state ? 1 : 0;
+                SoundEngine.click();
+                updateInspector();
+              });
+            }
+            return;
+          }
+        }
+
+        if (state.selectedWireId) {
+          panel.innerHTML = `
+            <div class="font-semibold text-emerald-300">Selected Wire</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Click Delete or press Delete/Backspace to disconnect this wire.</div>
+          `;
+          return;
+        }
+
+        panel.innerHTML = `
+          Click a Toggle Switch or Pulse Button to toggle HIGH/LOW. Drag from an <span class="text-emerald-400 font-semibold">output pin (right)</span> to an <span class="text-cyan-400 font-semibold">input pin (left)</span>. Right-click or click a wire to remove.
+        `;
+      }
+
+      function renderPalette() {
+        const container = document.getElementById('palette-content');
+        if (!container) return;
+        container.innerHTML = '';
+
+        if (state.activeCategory === 'logic' || state.activeCategory === 'machines') {
+          const items = Object.values(ELEMENT_DEFS).filter((d) => d.category === state.activeCategory);
+          for (const def of items) {
+            const isPicked = state.pendingPlacementType === def.type;
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = `w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${
+              isPicked
+                ? 'bg-cyan-500/20 border-cyan-400 shadow-md'
+                : 'bg-slate-800/75 hover:bg-slate-800 border-slate-700/80'
+            }`;
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-semibold text-xs text-white flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${def.color}"></span>
+                  ${def.name}
+                </span>
+                <span class="font-mono-tech text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700">${def.shortTag}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1 leading-snug">${def.desc}</p>
+            `;
+            card.addEventListener('click', () => {
+              SoundEngine.click();
+              state.pendingCraftedItem = null;
+              state.pendingPlacementType = state.pendingPlacementType === def.type ? null : def.type;
+              document.getElementById('current-tool-label').textContent = state.pendingPlacementType
+                ? `Place: ${def.name}`
+                : 'Select / Wire';
+              renderPalette();
+            });
+            container.appendChild(card);
+          }
+          return;
+        }
+
+        // Crafted items inventory tab
+        const total = getTotalCraftedCount();
+        const headerInfo = document.createElement('div');
+        headerInfo.className = 'p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] text-slate-300';
+        headerInfo.innerHTML = `
+          Total crafted items: <span class="font-mono-tech font-bold text-emerald-300">${total}</span>.
+          Select a crafted item below to place a beacon node on the canvas.
+        `;
+        container.appendChild(headerInfo);
+
+        for (const recipe of CRAFT_RECIPES) {
+          const count = state.craftedInventory[recipe.id] || 0;
+          const unlocked = hasRequiredItems(recipe);
+          const isPicked = state.pendingCraftedItem === recipe.id;
+
+          const card = document.createElement('div');
+          card.className = `p-2.5 rounded-xl border transition ${
+            isPicked
+              ? 'bg-emerald-500/20 border-emerald-400'
+              : count > 0
+                ? 'bg-slate-800/80 border-slate-700'
+                : 'bg-slate-900/50 border-slate-800/80 opacity-80'
+          }`;
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-base shrink-0">${recipe.icon}</span>
+                <span class="font-semibold text-xs text-white truncate">${recipe.name}</span>
+              </div>
+              <span class="font-mono-tech text-xs px-2 py-0.5 rounded-full ${
+                count > 0
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-slate-800 text-slate-400'
+              }">×${count}</span>
+            </div>
+            <div class="mt-1 text-[11px] font-mono-tech text-cyan-300/90">Pattern: ${recipe.patternText}</div>
+            <p class="mt-1 text-[11px] text-slate-400 leading-snug">${recipe.desc}</p>
+            <div class="mt-2 flex items-center justify-between gap-2">
+              <span class="text-[10px] ${unlocked ? 'text-emerald-400' : 'text-amber-300'}">
+                ${unlocked ? 'Requirements met' : 'Requires prior items'}
+              </span>
+              <button type="button" ${count > 0 ? '' : 'disabled'} class="place-crafted-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+                count > 0
+                  ? 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 cursor-pointer'
+                  : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed'
+              }">
+                Place on Canvas
+              </button>
+            </div>
+          `;
+
+          const placeBtn = card.querySelector('.place-crafted-btn');
+          if (placeBtn && count > 0) {
+            placeBtn.addEventListener('click', () => {
+              SoundEngine.click();
+              state.pendingPlacementType = null;
+              state.pendingCraftedItem = state.pendingCraftedItem === recipe.id ? null : recipe.id;
+              document.getElementById('current-tool-label').textContent = state.pendingCraftedItem
+                ? `Place: ${recipe.name}`
+                : 'Select / Wire';
+              renderPalette();
+            });
+          }
+
+          container.appendChild(card);
+        }
+
+        if (state.craftedHistory.length > 0) {
+          const histTitle = document.createElement('div');
+          histTitle.className = 'pt-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider';
+          histTitle.textContent = 'Fabrication Log';
+          container.appendChild(histTitle);
+
+          for (const entry of state.craftedHistory.slice(0, 6)) {
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-950/70 border border-slate-800/80 text-[11px]';
+            row.innerHTML = `
+              <span class="text-slate-200 truncate">${entry.icon} ${entry.name}</span>
+              <span class="font-mono-tech text-[10px] text-slate-500 shrink-0 ml-2">${formatDate(entry.timestamp)}</span>
+            `;
+            container.appendChild(row);
+          }
+        }
+      }
+
+      function renderSaveSlotsModal() {
+        updateCookieMeterUI();
+        const list = document.getElementById('save-slots-list');
+        if (!list) return;
+        list.innerHTML = '';
+
+        for (const slot of state.saveSlots) {
+          const hasData = Boolean(slot.data);
+          const nodeCount = hasData && Array.isArray(slot.data.n) ? slot.data.n.length : 0;
+          const wireCount = hasData && Array.isArray(slot.data.w) ? slot.data.w.length : 0;
+          const craftedTotal =
+            hasData && slot.data.inv
+              ? Object.values(slot.data.inv).reduce((a, b) => a + (Number(b) || 0), 0)
+              : 0;
+          const isCurrent = state.activeSlotId === slot.id;
+
+          const card = document.createElement('div');
+          card.className = `p-3 rounded-xl border flex flex-col justify-between gap-2.5 ${
+            isCurrent ? 'bg-cyan-950/30 border-cyan-500/50' : 'bg-slate-950/70 border-slate-800'
+          }`;
+
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-xs text-white truncate">${slot.name}</span>
+                ${isCurrent ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 border border-cyan-500/30">Active</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-400 mt-1">
+                ${hasData ? `Saved: <span class="font-mono-tech text-slate-300">${formatDate(slot.updatedAt)}</span>` : 'Empty cookie slot'}
+              </div>
+              <div class="text-[11px] font-mono-tech text-slate-400 mt-1">
+                Nodes: ${nodeCount} · Wires: ${wireCount} · Items: ${craftedTotal}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap pt-1">
+              <button type="button" class="btn-slot-save px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 cursor-pointer">
+                Save Cookie
+              </button>
+              <button type="button" ${hasData ? '' : 'disabled'} class="btn-slot-load px-2.5 py-1.5 rounded-lg text-[11px] font-semibold ${
+                hasData
+                  ? 'bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 cursor-pointer'
+                  : 'bg-slate-800 text-slate-600 border border-slate-800 cursor-not-allowed'
+              }">
+                Load
+              </button>
+              <button type="button" class="btn-slot-del px-2 py-1.5 rounded-lg text-[11px] bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 cursor-pointer">
+                🗑
+              </button>
+            </div>
+          `;
+
+          card.querySelector('.btn-slot-save').addEventListener('click', () => saveToSlot(slot.id));
+          if (hasData) {
+            card.querySelector('.btn-slot-load').addEventListener('click', () => loadFromSlot(slot.id));
+          }
+          card.querySelector('.btn-slot-del').addEventListener('click', () => deleteSaveSlot(slot.id));
+
+          list.appendChild(card);
+        }
+      }
+
+      function renderRecipesModal() {
+        const body = document.getElementById('recipes-modal-body');
+        if (!body) return;
+        body.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-slate-300 leading-relaxed">
+            Place an <strong class="text-cyan-300">Item Fabricator</strong> on the canvas and wire signals into <span class="font-mono-tech">Sig A</span>, <span class="font-mono-tech">Sig B</span>, and <span class="font-mono-tech">Clk/Sync</span>. When your signals match a recipe pattern (and prerequisites are met), the progress bar fills and crafts the item into your <strong class="text-emerald-300">Items</strong> tab.
+          </div>
+        `;
+
+        for (const r of CRAFT_RECIPES) {
+          const count = state.craftedInventory[r.id] || 0;
+          const item = document.createElement('div');
+          item.className = 'p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1';
+          item.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-white">${r.icon} ${r.name}</span>
+              <span class="font-mono-tech text-xs text-emerald-300">Owned: ${count}</span>
+            </div>
+            <div class="font-mono-tech text-[11px] text-cyan-300">Signal Pattern: ${r.patternText}</div>
+            <p class="text-slate-400 text-[11px]">${r.desc}</p>
+          `;
+          body.appendChild(item);
+        }
+      }
+
+      function openSavesModal() {
+        renderSaveSlotsModal();
+        const modal = document.getElementById('saves-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeSavesModal() {
+        const modal = document.getElementById('saves-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function openRecipesModal() {
+        renderRecipesModal();
+        const modal = document.getElementById('recipes-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeRecipesModal() {
+        const modal = document.getElementById('recipes-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // ==========================================
+      // 13. EVENT BINDINGS & MAIN LOOP
+      // ==========================================
+      function bindUIEvents() {
+        const tabs = [
+          { id: 'tab-logic', cat: 'logic' },
+          { id: 'tab-machines', cat: 'machines' },
+          { id: 'tab-crafted', cat: 'crafted' }
+        ];
+        for (const t of tabs) {
+          document.getElementById(t.id).addEventListener('click', () => {
+            state.activeCategory = t.cat;
+            state.pendingPlacementType = null;
+            state.pendingCraftedItem = null;
+            document.getElementById('current-tool-label').textContent = 'Select / Wire';
+
+            for (const other of tabs) {
+              const el = document.getElementById(other.id);
+              if (other.cat === t.cat) {
+                el.className =
+                  'cat-tab py-2 px-2 rounded-xl text-xs font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 transition cursor-pointer flex items-center justify-center gap-1';
+              } else {
+                el.className =
+                  'cat-tab py-2 px-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-slate-200 hover:bg-slate-800/70 border border-transparent transition cursor-pointer flex items-center justify-center gap-1';
+              }
+            }
+            renderPalette();
+          });
+        }
+
+        document.getElementById('btn-play-pause').addEventListener('click', () => {
+          state.running = !state.running;
+          document.getElementById('play-pause-icon').textContent = state.running ? '⏸' : '▶';
+          document.getElementById('play-pause-text').textContent = state.running ? 'Pause' : 'Run';
+          SoundEngine.click();
+        });
+
+        document.getElementById('btn-step').addEventListener('click', () => {
+          state.running = false;
+          document.getElementById('play-pause-icon').textContent = '▶';
+          document.getElementById('play-pause-text').textContent = 'Run';
+          stepSimulation(0.12);
+          SoundEngine.click();
+        });
+
+        document.querySelectorAll('.speed-btn').forEach((btn) => {
+          const sp = parseFloat(btn.getAttribute('data-speed')) || 1;
+          if (sp === state.simSpeed) {
+            btn.className =
+              'speed-btn px-1.5 py-0.5 rounded-lg text-[11px] font-mono-tech bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 cursor-pointer';
+          }
+          btn.addEventListener('click', () => {
+            state.simSpeed = sp;
+            document.querySelectorAll('.speed-btn').forEach((b) => {
+              b.className = 'speed-btn px-1.5 py-0.5 rounded-lg text-[11px] font-mono-tech text-slate-300 hover:bg-slate-700 cursor-pointer';
+            });
+            btn.className =
+              'speed-btn px-1.5 py-0.5 rounded-lg text-[11px] font-mono-tech bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 cursor-pointer';
+            saveCookieMeta();
+            SoundEngine.click();
+          });
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+          SoundEngine.enabled = !SoundEngine.enabled;
+          document.getElementById('sound-icon').textContent = SoundEngine.enabled ? '🔊' : '🔇';
+          document.getElementById('sound-text').textContent = SoundEngine.enabled ? 'Sound' : 'Muted';
+          saveCookieMeta();
+          if (SoundEngine.enabled) SoundEngine.click();
+        });
+
+        document.getElementById('btn-saves').addEventListener('click', openSavesModal);
+        document.getElementById('close-saves-modal').addEventListener('click', closeSavesModal);
+
+        document.getElementById('btn-create-save-slot').addEventListener('click', () => {
+          const input = document.getElementById('new-slot-name');
+          createNewSaveSlot(input.value);
+          input.value = '';
+        });
+
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const payload = JSON.stringify(serializeFullBackupJson(), null, 2);
+          const textarea = document.getElementById('import-json-textarea');
+          const box = document.getElementById('import-json-box');
+          box.classList.remove('hidden');
+          textarea.value = payload;
+          textarea.select();
+          try {
+            document.execCommand('copy');
+            showToast('JSON backup copied and displayed below');
+          } catch {
+            showToast('JSON backup displayed below');
+          }
+        });
+
+        document.getElementById('btn-download-json').addEventListener('click', () => {
+          try {
+            const payload = JSON.stringify(serializeFullBackupJson(), null, 2);
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'logic-workshop-save.json';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('Downloaded logic-workshop-save.json');
+          } catch {
+            showToast('Could not download JSON file', 'error');
+          }
+        });
+
+        document.getElementById('btn-import-json-toggle').addEventListener('click', () => {
+          document.getElementById('import-json-box').classList.toggle('hidden');
+        });
+
+        document.getElementById('btn-apply-import-json').addEventListener('click', () => {
+          const raw = document.getElementById('import-json-textarea').value.trim();
+          if (!raw) {
+            showToast('Paste JSON backup data first', 'warn');
+            return;
+          }
+          try {
+            const parsed = JSON.parse(raw);
+            const workshopPayload = parsed.workshop ? parsed.workshop : parsed;
+            applyCompactWorkshop(workshopPayload);
+            if (Array.isArray(parsed.slots) && parsed.slots.length > 0) {
+              state.saveSlots = parsed.slots.map((s) => ({
+                id: s.id || uid('s'),
+                name: s.name || 'Imported Slot',
+                updatedAt: s.updatedAt || Date.now(),
+                data: s.data || null
+              }));
+              persistAllToCookies();
+            }
+            showToast('JSON backup loaded');
+            closeSavesModal();
+          } catch {
+            showToast('Invalid JSON backup format', 'error');
+          }
+        });
+
+        document.getElementById('btn-recipes').addEventListener('click', openRecipesModal);
+        document.getElementById('close-recipes-modal').addEventListener('click', closeRecipesModal);
+
+        document.getElementById('btn-example').addEventListener('click', async () => {
+          const ok = await showDialog({
+            title: 'Load Starter Circuit?',
+            message: 'Replace current canvas nodes and wires with the starter example circuit?',
+            confirmText: 'Load Example',
+            cancelText: 'Cancel'
+          });
+          if (ok) {
+            loadStarterExample();
+            showToast('Loaded starter example');
+          }
+        });
+
+        document.getElementById('btn-clear').addEventListener('click', async () => {
+          const ok = await showDialog({
+            title: 'Clear Canvas?',
+            message: 'Remove all nodes and wires from the canvas? Crafted inventory and cookie save slots remain intact.',
+            confirmText: 'Clear Canvas',
+            cancelText: 'Cancel'
+          });
+          if (ok) {
+            state.nodes = [];
+            state.wires = [];
+            state.selectedNodeId = null;
+            state.selectedWireId = null;
+            updateStats();
+            updateInspector();
+            showToast('Canvas cleared');
+          }
+        });
+
+        document.getElementById('btn-delete-selected').addEventListener('click', () => {
+          if (state.selectedNodeId) {
+            removeNode(state.selectedNodeId);
+            SoundEngine.click();
+          } else if (state.selectedWireId) {
+            removeWire(state.selectedWireId);
+            SoundEngine.click();
+          } else {
+            showToast('Select a node or wire first', 'warn');
+          }
+        });
+
+        document.getElementById('btn-zoom-in').addEventListener('click', () => {
+          state.zoom = Math.min(2, Number((state.zoom + 0.15).toFixed(2)));
+          updateZoomLabel();
+        });
+        document.getElementById('btn-zoom-out').addEventListener('click', () => {
+          state.zoom = Math.max(0.5, Number((state.zoom - 0.15).toFixed(2)));
+          updateZoomLabel();
+        });
+        document.getElementById('btn-zoom-reset').addEventListener('click', () => {
+          state.zoom = 1;
+          state.panX = 0;
+          state.panY = 0;
+          updateZoomLabel();
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+      }
+
+      let lastFrameTime = performance.now();
+      function mainLoop(now) {
+        const rawDt = Math.min(0.1, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+
+        if (state.running) {
+          stepSimulation(rawDt * state.simSpeed);
+        }
+
+        drawScene(now / 1000);
+        requestAnimationFrame(mainLoop);
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        resizeCanvas();
+        ensureDefaultCookieSlots();
+        bindUIEvents();
+        loadStarterExample();
+        updateStats();
+        updateInspector();
+        renderPalette();
+        requestAnimationFrame(mainLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
